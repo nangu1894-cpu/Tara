@@ -32,8 +32,20 @@ jobs:
 
       - name: Prepare Firebase-free demo build
         run: |
-          sed -i '/id("com.google.gms.google-services")/d' build.gradle.kts
-          sed -i 's/; id("com.google.gms.google-services")//' driver/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ["driver", "admin"]:
+              p = Path(name) / "build.gradle.kts"
+              text = p.read_text()
+              text = text.replace(
+                  '; id("com.google.gms.google-services")',
+                  ''
+              )
+              p.write_text(text)
+          PY
+
+        
+      
           sed -i 's/; id("com.google.gms.google-services")//' admin/build.gradle.kts
 
       - name: Build Driver and Admin APKs
