@@ -1,0 +1,52 @@
+name: Build Rose Ride APKs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare Firebase-free demo build
+        run: |
+          sed -i '/id("com.google.gms.google-services")/d' build.gradle.kts
+          sed -i 's/; id("com.google.gms.google-services")//' driver/build.gradle.kts
+          sed -i 's/; id("com.google.gms.google-services")//' admin/build.gradle.kts
+
+      - name: Build Driver and Admin APKs
+        run: |
+          gradle :driver:assembleDebug :admin:assembleDebug --stacktrace
+
+      - name: Upload Driver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoseRide-Driver
+          path: driver/build/outputs/apk/debug/*.apk
+
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RoseRide-Admin
+          path: admin/build/outputs/apk/debug/*.apk
